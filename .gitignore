@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
+data/
+artifacts/
+wandb/
+*.keras
+*.pt
+*.onnx
+SESSION_NOTES*.txt
+.DS_Store
