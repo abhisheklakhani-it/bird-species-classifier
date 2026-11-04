@@ -26,9 +26,7 @@ OUT = Path("data/raw")
 def source_names() -> list[str]:
     """The 526 class names of the source dataset, index = source label."""
     info = HfApi().dataset_info(REPO)
-    names = info.card_data["dataset_info"]["features"][1]["dtype"]["class_label"][
-        "names"
-    ]
+    names = info.card_data["dataset_info"]["features"][1]["dtype"]["class_label"]["names"]
     return [names[str(i)] for i in range(len(names))]
 
 
@@ -37,9 +35,7 @@ def fetch_split(fs: HfFileSystem, split: str, wanted: dict[int, int]) -> pa.Tabl
     parts = []
     for f in files:
         pf = pq.ParquetFile(fs.open(f))
-        col = [
-            pf.metadata.schema.column(j).path for j in range(pf.metadata.num_columns)
-        ].index("label")
+        col = [pf.metadata.schema.column(j).path for j in range(pf.metadata.num_columns)].index("label")
         for i in range(pf.metadata.num_row_groups):
             stats = pf.metadata.row_group(i).column(col).statistics
             if not any(stats.min <= s <= stats.max for s in wanted):

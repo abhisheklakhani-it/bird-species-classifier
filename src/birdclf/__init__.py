@@ -1,2 +1,1 @@
-def hello() -> str:
-    return "Hello from birdclf!"
+"""Bird species classifier: 50 European species, Keras vs PyTorch, W&B, Grad-CAM."""

@@ -56,9 +56,7 @@ def duplicate_groups(hashes: np.ndarray, max_dist: int = HAMMING) -> np.ndarray:
     return np.array([find(i) for i in range(n)])
 
 
-def assign_splits(
-    labels: np.ndarray, groups: np.ndarray, n_val: int, n_test: int, seed: int
-) -> np.ndarray:
+def assign_splits(labels: np.ndarray, groups: np.ndarray, n_val: int, n_test: int, seed: int) -> np.ndarray:
     """Per class, fill test then val with whole groups in random order; the rest is train."""
     rng = np.random.default_rng(seed)
     split = np.full(len(labels), "train", dtype=object)
@@ -80,9 +78,7 @@ def assign_splits(
 
 
 def main() -> None:
-    t = pa.concat_tables(
-        [pq.read_table(RAW / f"{s}.parquet") for s in ("train", "validation", "test")]
-    )
+    t = pa.concat_tables([pq.read_table(RAW / f"{s}.parquet") for s in ("train", "validation", "test")])
     images = t["image"].to_pylist()
     labels = np.array(t["label"].to_pylist())
     hashes = np.array([dhash(b) for b in images])
@@ -98,7 +94,7 @@ def main() -> None:
         m = split == name
         out = pa.table(
             {
-                "image": [b for b, k in zip(images, m) if k],
+                "image": [b for b, k in zip(images, m, strict=True) if k],
                 "label": pa.array(labels[m], pa.int16()),
             }
         )
@@ -108,9 +104,7 @@ def main() -> None:
             f"{name}: {m.sum()} images, per class {np.bincount(labels[m]).min()}-{np.bincount(labels[m]).max()}"
         )
     for a, b in (("train", "validation"), ("train", "test"), ("validation", "test")):
-        assert not set(groups[split == a]) & set(groups[split == b]), (
-            f"group leak {a}/{b}"
-        )
+        assert not set(groups[split == a]) & set(groups[split == b]), f"group leak {a}/{b}"
     print(summary)
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
 
