@@ -1,0 +1,20 @@
+{
+  "mcnemar": {
+    "only_a_right": 4,
+    "only_b_right": 20,
+    "p_value": 0.001543879508972168
+  },
+  "accuracy_95ci_halfwidth": {
+    "keras": 0.0093,
+    "torch": 0.0052
+  },
+  "latency_batch1_cpu": {
+    "keras_eager_ms": 126.6,
+    "keras_tf_function_ms": 19.8,
+    "torch_eager_ms": 313.1,
+    "convnext_onnxruntime_ms": 40.4,
+    "machine": "arm64 Darwin",
+    "torch_has_onednn": false,
+    "onnx_max_abs_diff_vs_torch": 7.987022399902344e-06
+  }
+}

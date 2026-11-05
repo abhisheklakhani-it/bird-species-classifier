@@ -10,3 +10,4 @@ wandb/
 *.onnx
 SESSION_NOTES*.txt
 .DS_Store
+*.zip

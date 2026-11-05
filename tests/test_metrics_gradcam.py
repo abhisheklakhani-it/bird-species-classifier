@@ -95,3 +95,14 @@ def test_pick_examples_mixes_wrong_and_right():
     idx = pick_examples(labels, kp, tp)
     assert len(idx) == 6 == len(set(idx))
     assert sum(i < 4 for i in idx) == 3
+
+
+def test_mcnemar_exact():
+    from birdclf.metrics import mcnemar_exact
+
+    a = np.array([True] * 10 + [False] * 0 + [True] * 4)
+    b = np.array([True] * 10 + [True] * 0 + [False] * 4)
+    r = mcnemar_exact(a, b)
+    assert (r["only_a_right"], r["only_b_right"]) == (4, 0)
+    assert np.isclose(r["p_value"], 2 / 16)  # 2 * P(X <= 0), X ~ Bin(4, 0.5)
+    assert mcnemar_exact(a, a)["p_value"] == 1.0
