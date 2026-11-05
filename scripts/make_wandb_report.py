@@ -85,4 +85,15 @@ report = wr.Report(
     ],
 )
 report.save()
+
+# Reports are only viewable by others when the project itself is public
+# ("USER_READ" = anyone can view). Uses wandb's own project-upsert mutation.
+from wandb.apis._generated import CREATE_PROJECT_GQL, UpsertModelInput  # noqa: E402
+
+api = wandb.Api()
+res = api._service_api.execute_graphql(
+    CREATE_PROJECT_GQL,
+    {"input": UpsertModelInput(name=PROJECT, entity_name=entity, access="USER_READ").model_dump()},
+)
+print("project access:", (res["result"]["model"] or res["result"]["project"])["access"])
 print(report.url)
