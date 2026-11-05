@@ -90,10 +90,13 @@ report.save()
 # ("USER_READ" = anyone can view). Uses wandb's own project-upsert mutation.
 from wandb.apis._generated import CREATE_PROJECT_GQL, UpsertModelInput  # noqa: E402
 
-api = wandb.Api()
-res = api._service_api.execute_graphql(
-    CREATE_PROJECT_GQL,
-    {"input": UpsertModelInput(name=PROJECT, entity_name=entity, access="USER_READ").model_dump()},
-)
-print("project access:", (res["result"]["model"] or res["result"]["project"])["access"])
+try:
+    res = wandb.Api()._service_api.execute_graphql(
+        CREATE_PROJECT_GQL,
+        {"input": UpsertModelInput(name=PROJECT, entity_name=entity, access="USER_READ").model_dump()},
+    )
+    res = res.get("data", res)["result"]
+    print("project access:", (res["model"] or res["project"])["access"])
+except Exception as e:  # visibility can also be set in the UI: project -> Overview -> Edit
+    print("project access: could not set automatically:", type(e).__name__, str(e)[:200])
 print(report.url)
