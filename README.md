@@ -1,6 +1,6 @@
 # bird-species-classifier
 
-Which **European bird** is this? Transfer learning on 50 species that live in Europe (most of them in Germany), done twice: **Keras EfficientNetV2-B0** against **PyTorch ConvNeXt-Tiny**, on the same leakage-free split, with the same training budget and the same metric code. Experiments are tracked in **Weights & Biases** (including a sweep), **Grad-CAM** shows where each model looks, and a **Gradio** demo with English and German names runs on Hugging Face Spaces.
+Which **European bird** is this? Transfer learning on 50 species that live in Europe (most of them in Germany), done twice: **Keras EfficientNetV2-B0** against **PyTorch ConvNeXt-Tiny**, on the same leakage-free split, with the same training budget and the same metric code. Experiments are tracked in **Weights & Biases** (including a sweep), **Grad-CAM** shows where each model looks, and a live demo with English and German names runs **in the browser** (int8 ONNX + onnxruntime-web, free static Hugging Face Space), with a Gradio app that adds Grad-CAM locally.
 
 **[Live demo](https://huggingface.co/spaces/lakhaniabhi/european-bird-classifier)** · **[W&B report](WANDB_REPORT_URL)** · [Dataset](https://huggingface.co/datasets/lakhaniabhi/european-birds-50) · [Model](https://huggingface.co/lakhaniabhi/convnext-tiny-european-birds)
 
@@ -12,6 +12,10 @@ Which **European bird** is this? Transfer learning on 50 species that live in Eu
 ![Tests](https://img.shields.io/badge/tests-14%20passing-brightgreen)
 
 ![Gradio demo: a hoopoe classified as Hoopoe · Wiedehopf with a Grad-CAM heatmap](docs/demo.png)
+
+*The local Gradio app with Grad-CAM. The [live demo](https://huggingface.co/spaces/lakhaniabhi/european-bird-classifier) runs the same model in your browser:*
+
+![Browser demo: top 5 for a hoopoe, computed with onnxruntime-web](docs/web_demo.png)
 
 ## Results
 
@@ -26,6 +30,8 @@ Test split: 1,000 images (20 per species), used once per model, never for any ch
 | Parameters | **6.0 M** | 27.9 M |
 | Training time, 10 epochs on a T4 | 522 s | **351 s** |
 | CPU latency, batch 1, M2 MacBook Air | **20 ms** (`tf.function`) | 40 ms (ONNX Runtime) |
+
+**In the browser.** ConvNeXt exported to ONNX with only its Linear layers quantized to int8 shrinks from 111.5 MB to **33.8 MB** and still scores **99.3 %** on the same test set (same top-1 as PyTorch on 998 of 1,000 images, [`results/web_model.json`](results/web_model.json)). In Chrome on the M2 it takes about 0.3 s per photo with onnxruntime-web (single-threaded WebAssembly), and the browser and Python agree on every example photo to within 0.3 points.
 
 ± is the 95 % confidence interval. Raw numbers: [`results/comparison.json`](results/comparison.json), [`results/analysis.json`](results/analysis.json).
 
@@ -55,7 +61,9 @@ flowchart LR
     W --> T[train_torch.py<br/>ConvNeXt-Tiny<br/>best lr + aug]
     K --> C[compare.py + analyze.py<br/>McNemar, CPU latency,<br/>Grad-CAM, hardest species]
     T --> C
-    T --> G[Gradio Space<br/>top-5 EN/DE + Grad-CAM]
+    T --> G[Gradio app, local<br/>top-5 EN/DE + Grad-CAM]
+    T --> O[export_web_model.py<br/>ONNX, int8 Linear layers]
+    O --> WB[Static HF Space<br/>onnxruntime-web in the browser]
     K -.->|metrics| B[(W&B)]
     W -.-> B
     T -.-> B
@@ -88,6 +96,7 @@ The surface is flat: in that range the learning rate barely matters, and light a
 - **One accuracy number hides the useful part.** 97.7 % vs 99.3 % sounds small. The per-species chart shows where Keras fails (raptors, swallows), and Grad-CAM shows why (the long bill shared by godwit and whimbrel).
 - **Benchmark the way you would deploy.** Eager-mode timings ranked the models the wrong way round. Graph mode and ONNX Runtime flipped the result.
 - **A sweep can tell you there is nothing to tune.** Seven trials within 0.1 points means the learning rate isn't the bottleneck on this data, so effort is better spent elsewhere (harder data, real photos).
+- **Plan for the hosting to change.** When it was time to publish, Hugging Face had started asking for a PRO plan to run Gradio Spaces on free CPUs. Moving inference into the visitor's browser kept the demo free, and photos never leave the visitor's machine. The first int8 export failed in the browser because onnxruntime-web has no `ConvInteger` kernel; quantizing only the Linear layers fixed it, and ConvNeXt keeps most of its weights there anyway.
 - **Gradio 6 examples don't run on click by default.** Clicking an example only filled in the photo. Taking the demo screenshot caught it before the Space went live; `run_on_click=True` fixes it.
 
 ## Files
@@ -106,8 +115,9 @@ The surface is flat: in that range the learning rate barely matters, and light a
 | `src/birdclf/gradcam.py` | Grad-CAM for PyTorch and Keras, heatmap overlay |
 | `src/birdclf/compare.py` | Runs on Colab: comparison table, Grad-CAM grid |
 | `src/birdclf/analyze.py` | Runs locally: McNemar, fair CPU latency (incl. ONNX), hardest-species chart |
-| `app/` | Gradio demo for the HF Space |
-| `scripts/` | Colab notebook generator, HF publishing, W&B report |
+| `app/` | Gradio demo with Grad-CAM (runs locally) |
+| `web/` | Browser demo for the static HF Space (onnxruntime-web) |
+| `scripts/` | Colab notebook generator, ONNX/int8 export for the browser, HF publishing, W&B report |
 
 ## Running it
 
@@ -125,7 +135,11 @@ uv run --extra keras python -m birdclf.train_keras
 uv run python -m birdclf.sweep --count 8
 uv run python -m birdclf.train_torch --lr 1.17e-4 --aug light
 
-uv run --group app python app/app.py   # the demo on http://127.0.0.1:7860
+uv run --group app python app/app.py   # the Gradio demo on http://127.0.0.1:7860
+
+# Browser demo: export + check the ONNX files, then serve web/ (model loads from the HF model repo)
+uv run --group app --with onnx --with onnxruntime --with onnxscript python scripts/export_web_model.py
+python -m http.server -d web 8000      # http://127.0.0.1:8000
 ```
 
 ## Limitations
