@@ -1,0 +1,134 @@
+{
+ "atlantic_puffin": [
+  [
+   "Atlantic puffin",
+   0.9195
+  ],
+  [
+   "Caspian tern",
+   0.0032
+  ],
+  [
+   "Glossy ibis",
+   0.0029
+  ],
+  [
+   "European goldfinch",
+   0.0028
+  ],
+  [
+   "Red knot",
+   0.0028
+  ]
+ ],
+ "barn_owl": [
+  [
+   "Barn owl",
+   0.8954
+  ],
+  [
+   "Great grey owl",
+   0.0053
+  ],
+  [
+   "European turtle dove",
+   0.0038
+  ],
+  [
+   "Eurasian bullfinch",
+   0.0036
+  ],
+  [
+   "Peregrine falcon",
+   0.0034
+  ]
+ ],
+ "european_goldfinch": [
+  [
+   "European goldfinch",
+   0.8852
+  ],
+  [
+   "Hawfinch",
+   0.0075
+  ],
+  [
+   "Eurasian bullfinch",
+   0.0065
+  ],
+  [
+   "Wallcreeper",
+   0.0057
+  ],
+  [
+   "Atlantic puffin",
+   0.0045
+  ]
+ ],
+ "great_tit": [
+  [
+   "Great tit",
+   0.8116
+  ],
+  [
+   "House sparrow",
+   0.0136
+  ],
+  [
+   "Common firecrest",
+   0.0114
+  ],
+  [
+   "European goldfinch",
+   0.011
+  ],
+  [
+   "Eurasian golden oriole",
+   0.0077
+  ]
+ ],
+ "hoopoe": [
+  [
+   "Hoopoe",
+   0.9059
+  ],
+  [
+   "Hawfinch",
+   0.0044
+  ],
+  [
+   "Eurasian golden oriole",
+   0.0037
+  ],
+  [
+   "Common starling",
+   0.0037
+  ],
+  [
+   "Great grey owl",
+   0.0035
+  ]
+ ],
+ "wallcreeper": [
+  [
+   "Wallcreeper",
+   0.9249
+  ],
+  [
+   "Rock dove",
+   0.0032
+  ],
+  [
+   "Northern shoveler",
+   0.0032
+  ],
+  [
+   "Great grey owl",
+   0.0026
+  ],
+  [
+   "Mandarin duck",
+   0.0025
+  ]
+ ]
+}

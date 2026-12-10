@@ -1,7 +1,7 @@
 """Gradio demo: which European bird is this, and where did the model look?
 
 Runs locally (`uv run --group app python app/app.py`, uses artifacts/ if present)
-and on Hugging Face Spaces (downloads the weights from the model repo).
+and with Grad-CAM; the public demo is the browser version in web/ (HF Gradio Spaces need PRO).
 """
 
 from __future__ import annotations

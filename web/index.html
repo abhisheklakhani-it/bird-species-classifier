@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>European Bird Classifier</title>
+<meta name="description" content="Which of 50 European birds is this? ConvNeXt-Tiny running in your browser with onnxruntime-web.">
+<style>
+  :root {
+    --bg: #f6f7f4; --card: #ffffff; --ink: #1d241f; --muted: #5d6a61;
+    --line: #dfe4dc; --accent: #2f7d4f; --accent-soft: #dcefe2; --bar: #2f7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121613; --card: #1b211d; --ink: #e8eee9; --muted: #9aa89e;
+      --line: #2c352f; --accent: #6cc28f; --accent-soft: #23362a; --bar: #4fae76;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 22px; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 10px; min-height: 260px;
+    display: grid; place-items: center; text-align: center; cursor: pointer;
+    color: var(--muted); padding: 12px; transition: border-color .15s, background .15s;
+  }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop img { max-width: 100%; max-height: 320px; border-radius: 8px; display: block; }
+  .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .examples button {
+    padding: 0; border: 2px solid transparent; border-radius: 8px; background: none;
+    cursor: pointer; line-height: 0;
+  }
+  .examples button:hover, .examples button:focus-visible { border-color: var(--accent); outline: none; }
+  .examples img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+  .small { font-size: .85rem; color: var(--muted); }
+  h2 { font-size: 1rem; margin: 0 0 12px; }
+  .row { margin-bottom: 12px; }
+  .row .name { display: flex; justify-content: space-between; gap: 8px; font-size: .95rem; }
+  .row .de { color: var(--muted); }
+  .track { height: 10px; background: var(--accent-soft); border-radius: 5px; overflow: hidden; margin-top: 4px; }
+  .fill { height: 100%; background: var(--bar); border-radius: 5px; width: 0; transition: width .3s; }
+  .row:first-child .name { font-weight: 650; font-size: 1.05rem; }
+  #status { min-height: 1.5em; }
+  .crop { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+  .crop canvas { width: 96px; height: 96px; border-radius: 6px; border: 1px solid var(--line); }
+  footer { margin-top: 26px; color: var(--muted); font-size: .9rem; }
+  footer a, .lede a { color: var(--accent); }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Which European bird is this?</h1>
+  <p class="lede">
+    ConvNeXt-Tiny fine-tuned on 50 European species (99.3&nbsp;% test accuracy), with English and German names.
+    The model runs <strong>in your browser</strong> with onnxruntime-web: your photo is never uploaded.
+  </p>
+
+  <div class="grid">
+    <section class="card">
+      <label class="drop" id="drop" for="file">
+        <span id="dropText">Drop a bird photo here, click to choose one, or paste it</span>
+      </label>
+      <input type="file" id="file" accept="image/*">
+      <div class="examples" id="examples" aria-label="Example photos"></div>
+      <p class="small">Examples from the test split. Works best on photos where the bird fills the frame.</p>
+    </section>
+
+    <section class="card" aria-live="polite">
+      <h2>Top 5</h2>
+      <div id="status" class="small">Loading the model (34 MB, cached after the first visit)…</div>
+      <div id="results"></div>
+      <div class="crop" id="cropBox" hidden>
+        <canvas id="crop" width="224" height="224"></canvas>
+        <span class="small">What the model sees: shorter side resized to 224&nbsp;px, centre crop 224&nbsp;×&nbsp;224.</span>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    It always picks one of its 50 species, even for a photo of something else.
+    The Grad-CAM heatmaps (where the model looks) are in the
+    <a href="https://github.com/abhisheklakhani-it/bird-species-classifier">GitHub repo</a>.
+    · <a href="https://huggingface.co/lakhaniabhi/convnext-tiny-european-birds">Model</a>
+    · <a href="https://huggingface.co/datasets/lakhaniabhi/european-birds-50">Dataset</a>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+const MODEL_URL = new URLSearchParams(location.search).get("model")
+  || "https://huggingface.co/lakhaniabhi/convnext-tiny-european-birds/resolve/main/onnx/model_int8.onnx";
+const EXAMPLES = ["hoopoe", "atlantic_puffin", "wallcreeper", "barn_owl", "european_goldfinch", "great_tit"];
+const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225], SIZE = 224;
+
+const $ = (id) => document.getElementById(id);
+let session = null, labels = null, pending = null;
+
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+
+async function init() {
+  try {
+    [labels, session] = await Promise.all([
+      fetch("labels.json").then((r) => r.json()),
+      ort.InferenceSession.create(MODEL_URL, { executionProviders: ["wasm"] }),
+    ]);
+    $("status").textContent = "Ready. Pick an example or add your own photo.";
+    if (pending) classify(pending);
+    else loadUrl(`examples/${EXAMPLES[0]}.jpg`);
+  } catch (err) {
+    $("status").textContent = "Could not load the model: " + err.message;
+  }
+}
+
+// Same steps as the PyTorch eval transform: resize shorter side to 224, centre crop, ImageNet mean/std.
+async function preprocess(img) {
+  const scale = SIZE / Math.min(img.naturalWidth, img.naturalHeight);
+  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+  let resized;
+  try {
+    resized = await createImageBitmap(img, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
+  } catch {
+    resized = img; // older browsers: let drawImage scale
+  }
+  const c = $("crop"), ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(resized, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+  const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
+  const out = new Float32Array(3 * SIZE * SIZE), plane = SIZE * SIZE;
+  for (let i = 0; i < plane; i++) {
+    for (let ch = 0; ch < 3; ch++) out[ch * plane + i] = (px[i * 4 + ch] / 255 - MEAN[ch]) / STD[ch];
+  }
+  return new ort.Tensor("float32", out, [1, 3, SIZE, SIZE]);
+}
+
+function softmax(z) {
+  const m = Math.max(...z), e = z.map((v) => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0);
+  return e.map((v) => v / s);
+}
+
+async function classify(img) {
+  if (!session) { pending = img; return; }
+  $("status").textContent = "Thinking…";
+  const x = await preprocess(img);
+  const t0 = performance.now();
+  const { logits } = await session.run({ image: x });
+  const ms = performance.now() - t0;
+  const p = softmax(Array.from(logits.data));
+  const top = p.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 5);
+  $("results").innerHTML = top.map(([v, i]) => `
+    <div class="row">
+      <div class="name"><span>${labels.en[i]} <span class="de">· ${labels.de[i]}</span></span>
+        <span>${(v * 100).toFixed(1)}&nbsp;%</span></div>
+      <div class="track"><div class="fill" data-w="${(v * 100).toFixed(2)}"></div></div>
+    </div>`).join("");
+  requestAnimationFrame(() => document.querySelectorAll(".fill").forEach((f) => (f.style.width = f.dataset.w + "%")));
+  $("cropBox").hidden = false;
+  $("status").textContent = `Inference ${ms.toFixed(0)} ms in your browser.`;
+  window.lastTop5 = top.map(([v, i]) => [labels.en[i], +v.toFixed(4)]); // for automated checks
+}
+
+function show(src) {
+  const img = new Image();
+  img.onload = () => {
+    $("drop").replaceChildren(img);
+    classify(img);
+  };
+  img.onerror = () => ($("status").textContent = "That file is not an image the browser can read.");
+  img.src = src;
+}
+const loadUrl = (url) => show(url);
+const loadFile = (f) => f && f.type.startsWith("image/") && show(URL.createObjectURL(f));
+
+$("file").addEventListener("change", (e) => loadFile(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
+drop.addEventListener("drop", (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+window.addEventListener("paste", (e) => loadFile([...e.clipboardData.files][0]));
+
+for (const name of EXAMPLES) {
+  const b = document.createElement("button");
+  b.title = name.replace(/_/g, " ");
+  b.innerHTML = `<img src="examples/${name}.jpg" alt="${b.title}">`;
+  b.addEventListener("click", () => loadUrl(`examples/${name}.jpg`));
+  $("examples").append(b);
+}
+init();
+</script>
+</body>
+</html>

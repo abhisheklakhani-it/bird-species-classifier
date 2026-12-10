@@ -1,7 +1,9 @@
-"""Publish the ConvNeXt weights as a HF model repo and the Gradio app as a HF Space.
+"""Publish the ConvNeXt weights as a HF model repo and the browser demo as a HF Space.
 
-The Space gets app/ plus the two modules it imports from this repo
-(birdclf/gradcam.py, birdclf/species.py), so there is one copy of that code.
+The Space is a free *static* Space (web/): the int8 ONNX model runs in the
+visitor's browser with onnxruntime-web. Hugging Face asks for a PRO plan to host
+Gradio Spaces on free CPUs, so the Gradio app (app/, with Grad-CAM) runs locally.
+Build the ONNX files first with scripts/export_web_model.py.
 
     uv run python scripts/publish_demo.py
 """
@@ -17,6 +19,7 @@ SPACE = "lakhaniabhi/european-bird-classifier"
 
 res = json.loads((ROOT / "artifacts/torch_result.json").read_text())
 t = res["test"]
+web = json.loads((ROOT / "results/web_model.json").read_text())
 MODEL_CARD = f"""---
 license: mit
 library_name: timm
@@ -50,6 +53,9 @@ model = timm.create_model("convnext_tiny", num_classes=50)
 model.load_state_dict(load_file(hf_hub_download("{MODEL_REPO}", "model.safetensors")))
 ```
 
+For the browser, `onnx/model_int8.onnx` ({web["model_int8.onnx"]["size_mb"]:.0f} MB, Linear layers quantized to int8)
+scores {web["model_int8.onnx"]["test_accuracy"]:.1%} on the same test split, and `onnx/model.onnx` is the float32 export.
+
 Class order and names: `names_en.json` / `names_de.json` in the dataset repo.
 Inputs: 224 x 224 RGB, ImageNet mean/std. Images in the dataset are tight crops,
 so photos where the bird is small in the frame are harder.
@@ -69,17 +75,13 @@ def main() -> None:
     )
     api.upload_file(path_or_fileobj=MODEL_CARD.encode(), path_in_repo="README.md", repo_id=MODEL_REPO)
 
-    api.create_repo(SPACE, repo_type="space", space_sdk="gradio", exist_ok=True, private=False)
-    api.upload_folder(
-        folder_path=ROOT / "app", repo_id=SPACE, repo_type="space", ignore_patterns=["__pycache__/*", "*.pyc"]
-    )
-    for name in ("__init__.py", "gradcam.py", "species.py"):
+    for name in ("model.onnx", "model_int8.onnx"):
         api.upload_file(
-            path_or_fileobj=ROOT / "src/birdclf" / name,
-            path_in_repo=f"birdclf/{name}",
-            repo_id=SPACE,
-            repo_type="space",
+            path_or_fileobj=ROOT / "artifacts/web" / name, path_in_repo=f"onnx/{name}", repo_id=MODEL_REPO
         )
+
+    api.create_repo(SPACE, repo_type="space", space_sdk="static", exist_ok=True, private=False)
+    api.upload_folder(folder_path=ROOT / "web", repo_id=SPACE, repo_type="space", ignore_patterns=["*.onnx"])
     print(f"model: https://huggingface.co/{MODEL_REPO}\nspace: https://huggingface.co/spaces/{SPACE}")
 
 
