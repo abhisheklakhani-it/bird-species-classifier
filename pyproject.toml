@@ -1,7 +1,7 @@
 [project]
 name = "birdclf"
 version = "0.1.0"
-description = "Bird species classifier for 50 European species: Keras EfficientNetV2-B0 vs PyTorch ConvNeXt-Tiny, W&B sweeps, Grad-CAM, Gradio demo"
+description = "Bird species classifier for 50 European species: Keras EfficientNetV2-B0 vs PyTorch ConvNeXt-Tiny, W&B sweeps, Grad-CAM, in-browser ONNX demo"
 readme = "README.md"
 authors = [
     { name = "Abhishek Lakhani", email = "abhisheklakhani.it@gmail.com" }

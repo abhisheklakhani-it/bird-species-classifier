@@ -9,7 +9,7 @@ Which **European bird** is this? Transfer learning on 50 species that live in Eu
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.15-EE4C2C?logo=pytorch&logoColor=white)
 ![W&B](https://img.shields.io/badge/W%26B-sweeps-FFBE00?logo=weightsandbiases&logoColor=black)
 ![Gradio](https://img.shields.io/badge/Gradio-6.31-F97316)
-![Tests](https://img.shields.io/badge/tests-14%20passing-brightgreen)
+[![CI](https://github.com/abhisheklakhani-it/bird-species-classifier/actions/workflows/ci.yml/badge.svg)](https://github.com/abhisheklakhani-it/bird-species-classifier/actions/workflows/ci.yml)
 
 ![Gradio demo: a hoopoe classified as Hoopoe · Wiedehopf with a Grad-CAM heatmap](docs/demo.png)
 
