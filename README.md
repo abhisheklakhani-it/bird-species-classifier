@@ -2,7 +2,7 @@
 
 Which **European bird** is this? Transfer learning on 50 species that live in Europe (most of them in Germany), done twice: **Keras EfficientNetV2-B0** against **PyTorch ConvNeXt-Tiny**, on the same leakage-free split, with the same training budget and the same metric code. Experiments are tracked in **Weights & Biases** (including a sweep), **Grad-CAM** shows where each model looks, and a live demo with English and German names runs **in the browser** (int8 ONNX + onnxruntime-web, free static Hugging Face Space), with a Gradio app that adds Grad-CAM locally.
 
-**[Live demo](https://huggingface.co/spaces/lakhaniabhi/european-bird-classifier)** · **[W&B report](WANDB_REPORT_URL)** · [Dataset](https://huggingface.co/datasets/lakhaniabhi/european-birds-50) · [Model](https://huggingface.co/lakhaniabhi/convnext-tiny-european-birds)
+**[Live demo](https://huggingface.co/spaces/lakhaniabhi/european-bird-classifier)** · **[W&B report](https://forge.coreweave.com/wandb/lakhaniabhi-it-technische-universit-t-chemnitz/bird-species-classifier/reports/Bird-species-classifier:-Keras-vs-PyTorch-on-50-European-species--VmlldzoxODQzMDgzNw==)** · [Dataset](https://huggingface.co/datasets/lakhaniabhi/european-birds-50) · [Model](https://huggingface.co/lakhaniabhi/convnext-tiny-european-birds)
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/Keras_3-TF_2.21-FF6F00?logo=tensorflow&logoColor=white)
